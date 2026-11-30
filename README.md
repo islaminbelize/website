@@ -27,7 +27,7 @@ account details or private notes here.
 | Homepage hero slides and their numbers | `components/HeroCarousel.tsx` |
 | Impact counters | `components/StatsGrid.tsx` |
 | Values section (Dawah, Community, Education) | `components/ValuesSection.tsx` |
-| Bank transfer details on the donate form | `components/donate/DonateForm.tsx` |
+| Ways to give on the donate form (bank, DigiWallet, E-Kyash) | `lib/donation-methods.ts` |
 | Navigation, social links, Free Downloads link | `components/Header.tsx` |
 | Footer address, phone, email | `components/Footer.tsx` |
 | Floating "Need help?" WhatsApp button | `components/Birdcomponent.tsx` |

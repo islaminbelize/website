@@ -8,6 +8,9 @@ import {
   DollarSign,
   Building2,
   Info,
+  Smartphone,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +18,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import {
+  DONATION_METHODS,
+  METHOD_LABELS,
+  type DonationMethodId,
+} from "@/lib/donation-methods";
 
 const STEPS = [
   { id: 1, name: "How to Give" },
@@ -33,6 +41,22 @@ export default function DonateForm({ variant = "light" }: DonateFormProps) {
   const isDark = variant === "dark";
 
   const [frequency, setFrequency] = useState("one-time");
+  const [method, setMethod] = useState<DonationMethodId>(
+    DONATION_METHODS[0].id,
+  );
+  const [copied, setCopied] = useState<string | null>(null);
+  const activeMethod =
+    DONATION_METHODS.find((m) => m.id === method) ?? DONATION_METHODS[0];
+
+  const copyValue = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value.replace(/\s+/g, ""));
+      setCopied(value);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // Clipboard not available; the number is still visible to copy by hand.
+    }
+  };
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
   const [formData, setFormData] = useState({
@@ -64,6 +88,7 @@ export default function DonateForm({ variant = "light" }: DonateFormProps) {
             ...formData,
             amount: currentAmount,
             frequency,
+            method: activeMethod.id,
           }),
         });
 
@@ -135,9 +160,9 @@ export default function DonateForm({ variant = "light" }: DonateFormProps) {
               </h2>
               <p className="text-gray-600 max-w-sm mx-auto">
                 Thank you{formData.firstName ? `, ${formData.firstName}` : ""}!
-                We have noted your {frequency} gift of ${currentAmount}. If you
-                have not made the transfer yet, the Center&apos;s bank details
-                are on the first step.
+                We have noted your {frequency} gift of ${currentAmount} by{" "}
+                {METHOD_LABELS[activeMethod.id]}. If you have not sent it yet,
+                the Center&apos;s details are on the first step.
               </p>
             </div>
             <div className="pt-4">
@@ -161,51 +186,113 @@ export default function DonateForm({ variant = "light" }: DonateFormProps) {
           </div>
         ) : (
           <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
-            {/* Step 1: Bank Info */}
+            {/* Step 1: How to Give */}
             {step === 1 && (
               <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
+                {DONATION_METHODS.length > 1 && (
+                  <Tabs
+                    value={method}
+                    className="w-full"
+                    onValueChange={(v) => setMethod(v as DonationMethodId)}
+                  >
+                    <TabsList
+                      className="grid w-full p-1 bg-gray-100 rounded-xl h-12"
+                      style={{
+                        gridTemplateColumns: `repeat(${DONATION_METHODS.length}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {DONATION_METHODS.map((m) => (
+                        <TabsTrigger
+                          key={m.id}
+                          value={m.id}
+                          className="rounded-lg cursor-pointer text-xs sm:text-sm data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all"
+                        >
+                          {m.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                )}
+
                 <div className="bg-teal-50 border border-teal-100 rounded-2xl p-6 space-y-4">
                   <div className="flex items-center gap-3 text-teal-800">
-                    <Building2 className="w-6 h-6" />
-                    <h3 className="font-bold text-lg">Bank Transfer Details</h3>
+                    {activeMethod.id === "bank" ? (
+                      <Building2 className="w-6 h-6" />
+                    ) : (
+                      <Smartphone className="w-6 h-6" />
+                    )}
+                    <h3 className="font-bold text-lg">{activeMethod.title}</h3>
                   </div>
+
+                  {activeMethod.qrImage && (
+                    <div className="flex justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeMethod.qrImage}
+                        alt={`${activeMethod.label} QR code for the Islamic Dawah Center`}
+                        className="w-48 h-48 object-contain bg-white rounded-xl border border-teal-100 p-2"
+                      />
+                    </div>
+                  )}
+
                   <div className="space-y-3 text-sm sm:text-base">
-                    <div className="flex justify-between border-b border-teal-100 pb-2">
-                      <span className="text-teal-600 font-medium">
-                        Bank Name
-                      </span>
-                      <span className="font-bold">Heritage Bank Limited</span>
-                    </div>
-                    <div className="flex justify-between border-b border-teal-100 pb-2">
-                      <span className="text-teal-600 font-medium">
-                        Account Name
-                      </span>
-                      <span className="font-bold">Islamic Dawah Center </span>
-                    </div>
-                    <div className="flex justify-between border-b border-teal-100 pb-2">
-                      <span className="text-teal-600 font-medium">
-                        Account Number
-                      </span>
-                      <span className="font-bold tracking-wider text-teal-900">
-                        9141575
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-teal-600 font-medium">
-                        Account Type
-                      </span>
-                      <span className="font-bold">Checking Account</span>
-                    </div>
+                    {activeMethod.rows.map((row, i) => (
+                      <div
+                        key={row.label}
+                        className={cn(
+                          "flex justify-between items-center gap-4",
+                          i < activeMethod.rows.length - 1 &&
+                            "border-b border-teal-100 pb-2",
+                        )}
+                      >
+                        <span className="text-teal-600 font-medium">
+                          {row.label}
+                        </span>
+                        <span className="flex items-center gap-2 text-right">
+                          <span
+                            className={cn(
+                              "font-bold",
+                              row.copyable && "tracking-wider text-teal-900",
+                            )}
+                          >
+                            {row.value}
+                          </span>
+                          {row.copyable && (
+                            <button
+                              type="button"
+                              onClick={() => copyValue(row.value)}
+                              aria-label={`Copy ${row.label}`}
+                              className="p-1.5 rounded-md text-teal-600 hover:bg-teal-100 cursor-pointer"
+                            >
+                              {copied === row.value ? (
+                                <Check className="w-4 h-4" />
+                              ) : (
+                                <Copy className="w-4 h-4" />
+                              )}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                    ))}
                   </div>
+
+                  {activeMethod.note && (
+                    <p className="text-xs text-teal-700 italic">
+                      {activeMethod.note}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl border border-gray-100">
-                  <Info className="w-5 h-5 text-gray-400 mt-0.5" />
-                  <p className="text-sm text-gray-600 leading-relaxed">
-                    Make your transfer to the account above using your own bank,
-                    then continue so we know to look out for it. We never ask
-                    for your account details.
-                  </p>
+                  <Info className="w-5 h-5 text-gray-400 mt-0.5 shrink-0" />
+                  <div className="text-sm text-gray-600 leading-relaxed space-y-1">
+                    <ol className="list-decimal pl-4 space-y-1">
+                      {activeMethod.steps.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ol>
+                    <p>We never ask for your account details or PIN.</p>
+                  </div>
                 </div>
               </div>
             )}
